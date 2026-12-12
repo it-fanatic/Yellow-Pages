@@ -7,7 +7,7 @@
 YellowPages = YellowPages or {}
 local L = YellowPages.L
 YellowPages.Title = "|cffffd100Yellow-Pages|r"
-YellowPages.Version = "1.0.10"
+YellowPages.Version = "1.0.11"
 YellowPages.AddonPrefix = "YELLOWPAGES"
 YellowPages.IncomingOrders = YellowPages.IncomingOrders or {}
 YellowPages.IncomingOffers = YellowPages.IncomingOffers or {}
@@ -23,6 +23,8 @@ local DEFAULT_GLOBAL_DB = {
         autoScan = true,
         announceOrders = true,
         priceSource = "AUTO",
+        onlyAvailable = true,
+        onlyOnline = false,
     }
 }
 

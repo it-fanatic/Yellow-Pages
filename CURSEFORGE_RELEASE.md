@@ -39,11 +39,15 @@ Browse every recipe and gatherable resource known across your entire guild, comp
 * **Crafting Professions:** Alchemy, Blacksmithing, Enchanting, Engineering, Leatherworking, Tailoring.
 * **Gathering Professions:** Herbalism, Mining (including Smelting), and Skinning — automatically unlocked by skill rank (`1–300`) without needing a crafting window!
 * **Secondary Professions:** Cooking & First Aid.
-* **Sorting & Filtering:** Filter by profession, item quality (Common to Legendary), online crafters, or search by recipe name or reagent; sort by Name, Level, or Quality.
+* **Sorting & Filtering:** Filter by profession, item quality (Common to Legendary), **Available Only** (hides unlearned recipes), online crafters, or search by recipe name or reagent; sort by Name, Level, or Quality.
 
-### 💰 2. Smart Material Stock & Cost Calculator
-* **Bag & Bank Check (`Have / Need`):** Automatically checks your bags and cached bank inventory (with native **Syndicator / Baganator** support).
-* **Vendor vs. Auction House Pricing:** Built-in NPC vendor reagent database combined with live Auction House pricing via **Auctionator**, **TradeSkillMaster (TSM)**, or **Auctioneer**.
+### 🎁 2. Recipe Drop & Missing-Crafter Tooltips + Blinking `YP-Chat`
+* **Instant "Known by / Missing for" Tooltips:** Hover over any recipe in Yellow-Pages **or** any recipe item (`Plans:`, `Pattern:`, `Formula:`, `Recipe:`, `Schematic:`) in your bags, loot, Guild Bank, or Auction House to immediately see which guild crafters already know it and who of that profession is still missing it — so you always know who will be thrilled about a dropped recipe!
+* **Dedicated `YP-Chat` Tab:** Automatically creates a clean, blinking chat tab next to your Combat Log exclusively for Yellow-Pages whispers and order links, keeping your requests safe from busy city/trade chat.
+
+### 💰 3. Smart Material Stock & Cost Calculator
+* **Bag, Bank & Guild Bank Check (`Have / Need`):** Automatically checks your bags and cached bank inventory (with native **Syndicator / Baganator** support) and displays Guild Bank stock as a blue `[GB: X]` hint.
+* **Vendor vs. Auction House Pricing:** Built-in NPC vendor reagent database combined with live Auction House pricing (**Auctionator** recommended; **TradeSkillMaster (TSM)** & **Auctioneer** also supported).
 
 ### ✉️ 3. Interactive 4-Step Crafting Orders (Online & Offline!)
 1. **1-Click Request:** Select a recipe, choose your desired quantity, and click **Request** next to a guild crafter. Your existing material stock is transmitted automatically.
@@ -72,8 +76,10 @@ Browse every recipe and gatherable resource known across your entire guild, comp
 **Yellow-Pages** vernetzt alle Handwerker, Sammler und Mitglieder deiner Gilde direkt im Spiel – komplett ohne externe Webseiten oder Zusatzprogramme!
 
 ### 🌟 Wichtigste Funktionen
-* **Alle Berufe auf einen Blick:** Unterstützt alle 6 Haupt-Herstellungsberufe, die 3 Sammelberufe (**Kräuterkunde, Bergbau, Kürschnerei** – automatisch nach Skill-Stufe erkannt!) sowie **Kochkunst & Erste Hilfe**.
-* **Material- & Kostenrechner:** Prüft deinen eigenen Taschen- und Bank-Bestand (inkl. *Syndicator / Baganator*) und berechnet feste Händler-Preise sowie aktuelle Auktionshaus-Preise (*Auctionator*, *TSM*, *Auctioneer*).
+* **Alle Berufe auf einen Blick:** Unterstützt alle 6 Haupt-Herstellungsberufe, die 3 Sammelberufe (**Kräuterkunde, Bergbau, Kürschnerei** – automatisch nach Skill-Stufe erkannt!) sowie **Kochkunst & Erste Hilfe** inkl. vorgeladenem 2.475+ Rezepte-Katalog und **„Nur verfügbare“**-Filter.
+* **🎁 Rezept-Drop-Tooltips („Bekannt bei / Fehlt noch bei“):** Fahre mit der Maus über ein Rezept im Addon oder über ein Rezept-Item in Tasche, Beute, Gildenbank oder AH – Yellow-Pages zeigt dir sofort (max. 5 Namen + `... (+X)`), welchem Gilden-Handwerker dieses Rezept noch fehlt!
+* **💬 Ruhiger, blinkender `YP-Chat`-Tab:** Eigener Chat-Tab neben dem Kampflog ausschließlich für Yellow-Pages-Whispers & Auftrags-Links (blinkt bei Eingang).
+* **Material- & Kostenrechner:** Prüft deinen eigenen Taschen- und Bank-Bestand (inkl. *Syndicator / Baganator*), zeigt Gildenbank-Bestände als Hinweis `[GB: X]` und berechnet feste Händler-Preise sowie aktuelle Auktionshaus-Preise (*Auctionator* empfohlen; *TSM* & *Auctioneer* ebenfalls unterstützt).
 * **Interaktives Auftragssystem (Online & Offline):**
   * **Anfrage senden:** Übermittelt direkt deinen aktuellen Materialbestand an den Handwerker.
   * **Offline-Handwerker (Gilden-Relais):** Anfragen an Offline-Spieler werden gildenweit zwischengespeichert und dem Handwerker beim nächsten Login automatisch zugestellt!

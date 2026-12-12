@@ -11,9 +11,14 @@
   * Automatically scans crafting recipes when opening your profession window and detects gathering skill ranks automatically upon login or skill-up.
 * **🔄 100% Standalone Guild Synchronization:**
   * Synchronizes recipes, skill levels, and online status across guild members silently via Blizzard's native addon channel — no external client or website required.
-* **💰 Live Material & Cost Calculator (Bags, Bank, Vendor & AH):**
-  * Displays your own bag and bank stock (`Have / Need`, with built-in *Syndicator / Baganator* integration).
-  * Distinguishes fixed NPC vendor prices from live Auction House prices (*Auctionator*, *TradeSkillMaster (TSM)*, *Auctioneer*).
+  * Preloaded 2,475+ recipe catalog (greyed out when unlearned, with an **Available Only** filter) for instant browsing and minimal sync traffic.
+* **🎁 Recipe Drop & Missing-Crafter Tooltips ("Known by / Missing for"):**
+  * Hover over any recipe in Yellow-Pages **or** any recipe item (`Plans:`, `Pattern:`, `Formula:`, `Recipe:`, `Schematic:`) in your bags, loot, Guild Bank, or Auction House to immediately see which guild crafters already know it and who is still missing it — so you always know who to make happy with a dropped recipe!
+* **💬 Dedicated Blinking `YP-Chat` Tab:**
+  * Automatically creates a clean `YP-Chat` tab next to your Combat Log for Yellow-Pages whispers & order alerts (flashes on new messages) so city/trade chat never buries your orders.
+* **💰 Live Material & Cost Calculator (Bags, Bank, Guild Bank, Vendor & AH):**
+  * Displays your own bag and bank stock (`Have / Need`, with built-in *Syndicator / Baganator* integration) plus a blue `[GB: X]` hint for items in the Guild Bank.
+  * Distinguishes fixed NPC vendor prices from live Auction House prices (*Auctionator* recommended, *TSM* & *Auctioneer* also supported).
 * **✉️ Interactive 4-Step Crafting Order Workflow (Online & Offline Crafters):**
   1. **Request:** Click **Request** on any crafter to transmit your order and current material stock.
   2. **Offline Guild Relay (Store & Forward):** Even if the crafter is **offline**, you can send the request! It is stored in the guild relay and delivered automatically as soon as the crafter logs in.
@@ -33,9 +38,14 @@
   * Scannt Handwerksrezepte automatisch beim Öffnen des Berufsfensters und erkennt Sammelberufe anhand der aktuellen Fertigkeitsstufe automatisch beim Login.
 * **🔄 100% Standalone Gilden-Synchronisation:**
   * Synchronisiert Rezepte, Skill-Stufen und Online-Status direkt im Spiel über den Gilden-Addon-Kanal.
-* **💰 Materialbestand & Preisberechnung (Tasche, Bank, Händler & AH):**
-  * Prüft deinen eigenen Bestand in Taschen und auf der Bank (`Besitz / Bedarf`, inkl. *Syndicator / Baganator*-Unterstützung).
-  * Berechnet Händler-Zutaten mit festen NPC-Preisen und Handelswaren mit aktuellen Auktionshaus-Preisen (*Auctionator*, *TSM*, *Auctioneer*).
+  * Vorgeladener 2.475+ Rezepte-Katalog (ungelernte ausgegraut darstellbar, mit gespeichertem Filter **„Nur verfügbare“**) für extrem schlanken Hybrid-Sync.
+* **🎁 Rezept-Drop- & Fehlbestand-Tooltips („Bekannt bei / Fehlt noch bei“):**
+  * Fahre mit der Maus über ein Rezept im Addon **oder** über ein Rezept-Item (`Pläne:`, `Muster:`, `Formel:`, `Rezept:`, `Bauplan:`) in Tasche, Beute, Gildenbank oder Auktionshaus, um sofort zu sehen, wer es bereits kann und welchem Gilden-Handwerker dieses Berufs es noch fehlt – perfekt, um gedroppte Rezepte gezielt weiterzugeben!
+* **💬 Eigener blinkender `YP-Chat`-Tab:**
+  * Legt automatisch einen ruhigen Chat-Tab namens `YP-Chat` neben dem Kampflog an, in dem ausschließlich Yellow-Pages-Flüsternachrichten & Auftrags-Links landen (blinkt bei neuen Nachrichten).
+* **💰 Materialbestand & Preisberechnung (Tasche, Bank, Gildenbank, Händler & AH):**
+  * Prüft deinen eigenen Bestand in Taschen und auf der Bank (`Besitz / Bedarf`, inkl. *Syndicator / Baganator*-Unterstützung) und zeigt Gildenbank-Bestände als blauen Hinweis `[GB: X]`.
+  * Berechnet Händler-Zutaten mit festen NPC-Preisen und Handelswaren mit aktuellen Auktionshaus-Preisen (*Auctionator* empfohlen, *TSM* & *Auctioneer* ebenfalls unterstützt).
 * **✉️ Interaktives 4-Schritte-Auftragssystem (Online & Offline):**
   1. **Anfragen:** Klicke beim gewünschten Handwerker auf **Anfragen** – dein Materialbestand wird direkt mitgesendet.
   2. **Offline-Anfragen (Gilden-Relais):** Auch an **Offline-Handwerker** können Anfragen gestellt werden! Sie werden im Gilden-Relais gespeichert und dem Handwerker beim nächsten Login automatisch zugestellt.

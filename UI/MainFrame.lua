@@ -459,16 +459,26 @@ function YellowPages:CreateMainFrame()
         end)
     end)
 
+    -- Gespeicherte Checkbox-Zustände laden ("Nur verfügbare" standardmäßig aktiv)
+    local settings = YellowPagesDB and YellowPagesDB.settings
+    onlyOnlineCrafters = (settings and settings.onlyOnline == true) or false
+    onlyAvailableCrafters = (not settings) or (settings.onlyAvailable ~= false)
+
     -- Checkbox: Nur Online-Crafter
     local onlineCheck = CreateFrame("CheckButton", "YellowPagesOnlineCheck", topPanel, "UICheckButtonTemplate")
     onlineCheck:SetPoint("LEFT", sortBtn, "RIGHT", 6, 0)
     onlineCheck:SetSize(22, 22)
+    onlineCheck:SetChecked(onlyOnlineCrafters)
     local checkText = onlineCheck:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     checkText:SetPoint("LEFT", onlineCheck, "RIGHT", 2, 0)
     checkText:SetText(L["ONLINE_ONLY"])
     checkText:SetTextColor(unpack(Theme.FPT.text))
     onlineCheck:SetScript("OnClick", function(self)
         onlyOnlineCrafters = not not self:GetChecked()
+        if YellowPagesDB then
+            YellowPagesDB.settings = YellowPagesDB.settings or {}
+            YellowPagesDB.settings.onlyOnline = onlyOnlineCrafters
+        end
         YellowPages:RefreshRecipeList()
     end)
 
@@ -476,12 +486,17 @@ function YellowPages:CreateMainFrame()
     local availableCheck = CreateFrame("CheckButton", "YellowPagesAvailableCheck", topPanel, "UICheckButtonTemplate")
     availableCheck:SetPoint("LEFT", checkText, "RIGHT", 8, 0)
     availableCheck:SetSize(22, 22)
+    availableCheck:SetChecked(onlyAvailableCrafters)
     local availText = availableCheck:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
     availText:SetPoint("LEFT", availableCheck, "RIGHT", 2, 0)
     availText:SetText(L["AVAILABLE_ONLY"])
     availText:SetTextColor(unpack(Theme.FPT.text))
     availableCheck:SetScript("OnClick", function(self)
         onlyAvailableCrafters = not not self:GetChecked()
+        if YellowPagesDB then
+            YellowPagesDB.settings = YellowPagesDB.settings or {}
+            YellowPagesDB.settings.onlyAvailable = onlyAvailableCrafters
+        end
         YellowPages:RefreshRecipeList()
     end)
 
@@ -707,11 +722,15 @@ function YellowPages:BuildDetailPane(parent)
         GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
         if rec.itemLink and rec.itemLink ~= "" then
             GameTooltip:SetHyperlink(rec.itemLink)
-            GameTooltip:Show()
         elseif rec.itemID and rec.itemID > 0 then
             GameTooltip:SetItemByID(rec.itemID)
-            GameTooltip:Show()
+        else
+            GameTooltip:SetText(rec.name or L["RECIPE_FALLBACK"], 1, 0.82, 0.30)
         end
+        if YellowPages.AppendRecipeStatusToTooltip then
+            YellowPages:AppendRecipeStatusToTooltip(GameTooltip, rec.id, false)
+        end
+        GameTooltip:Show()
     end)
     iconBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
@@ -947,11 +966,15 @@ function YellowPages:RefreshRecipeList()
                     GameTooltip:SetOwner(self, "ANCHOR_RIGHT")
                     if rec.itemLink and rec.itemLink ~= "" then
                         GameTooltip:SetHyperlink(rec.itemLink)
-                        GameTooltip:Show()
                     elseif rec.itemID and rec.itemID > 0 then
                         GameTooltip:SetItemByID(rec.itemID)
-                        GameTooltip:Show()
+                    else
+                        GameTooltip:SetText(rec.name or L["RECIPE_FALLBACK"], 1, 0.82, 0.30)
                     end
+                    if YellowPages.AppendRecipeStatusToTooltip then
+                        YellowPages:AppendRecipeStatusToTooltip(GameTooltip, rec.id, false)
+                    end
+                    GameTooltip:Show()
                 end
             end)
 
@@ -1263,5 +1286,82 @@ function YellowPages:ToggleUI()
         self:RefreshRecipeList()
         self:UpdateDetailPane()
         f:Show()
+    end
+end
+
+-- Ergänzt Rezept-Tooltips (im Addon & auf Rezept-Items in Taschen/AH) um Bekannt/Fehlt-Infos
+function YellowPages:AppendRecipeStatusToTooltip(tooltip, recipeID, includeKnown)
+    if not tooltip or not recipeID then return end
+
+    local crafters = self.GetCraftersForRecipe and self:GetCraftersForRecipe(recipeID) or {}
+    local missing = self.GetMissingCraftersForRecipe and self:GetMissingCraftersForRecipe(recipeID) or {}
+    if #crafters == 0 and #missing == 0 then return end
+
+    local function FormatMemberList(list, maxShown)
+        local parts = {}
+        local limit = math.min(#list, maxShown or 5)
+        for i = 1, limit do
+            local m = list[i]
+            local coloredName = Theme:GetClassColoredName(m.name, m.class)
+            local rankStr = (m.rank and m.rank > 0) and string.format(" |cffb8a990(%d)|r", m.rank) or ""
+            table.insert(parts, coloredName .. rankStr)
+        end
+        local result = table.concat(parts, ", ")
+        if #list > limit then
+            result = result .. string.format(" |cff999999... (+%d)|r", #list - limit)
+        end
+        return result
+    end
+
+    tooltip:AddLine(" ")
+    if includeKnown and #crafters > 0 then
+        tooltip:AddLine("|cff8fdcad" .. L["TOOLTIP_KNOWN_BY"] .. "|r " .. FormatMemberList(crafters, 5), 1, 1, 1, true)
+    end
+    if #missing > 0 then
+        tooltip:AddLine("|cffff9966" .. L["TOOLTIP_MISSING_FOR"] .. "|r " .. FormatMemberList(missing, 5), 1, 1, 1, true)
+    elseif #crafters > 0 then
+        tooltip:AddLine("|cff8fdcad" .. L["TOOLTIP_ALL_HAVE_IT"] .. "|r", 1, 1, 1, true)
+    end
+end
+
+-- Globaler Tooltip-Hook für Rezept-Items (z.B. "Pläne: ...", "Muster: ...", "Formel: ...")
+local function OnItemTooltipShown(tooltip, data, isLegacyHook)
+    if not tooltip then return end
+    local itemKey = data and data.id
+    local itemName = nil
+    if not itemKey and tooltip.GetItem then
+        local ok, name, link = pcall(tooltip.GetItem, tooltip)
+        if ok then
+            itemName = name
+            itemKey = link or name
+        end
+    end
+    if not itemKey then return end
+
+    local iName, _, _, _, _, itemType, itemSubType, _, _, _, _, classID = YellowPages:GetItemInfoSafe(itemKey)
+    local isRecipeItem = (classID == 9) or (itemType == "Rezept") or (itemType == "Recipe")
+    if not isRecipeItem then return end
+
+    local recipeID = YellowPages:FindRecipeByItemInfo(iName or itemName, itemSubType)
+    if recipeID then
+        YellowPages:AppendRecipeStatusToTooltip(tooltip, recipeID, true)
+        if isLegacyHook then
+            tooltip:Show()
+        end
+    end
+end
+
+if TooltipDataProcessor and TooltipDataProcessor.AddTooltipPostCall and Enum and Enum.TooltipDataType and Enum.TooltipDataType.Item then
+    pcall(TooltipDataProcessor.AddTooltipPostCall, Enum.TooltipDataType.Item, function(tooltip, data)
+        if tooltip == GameTooltip or tooltip == ItemRefTooltip then
+            OnItemTooltipShown(tooltip, data, false)
+        end
+    end)
+else
+    if GameTooltip and GameTooltip.HookScript then
+        pcall(GameTooltip.HookScript, GameTooltip, "OnTooltipSetItem", function(tt) OnItemTooltipShown(tt, nil, true) end)
+    end
+    if ItemRefTooltip and ItemRefTooltip.HookScript then
+        pcall(ItemRefTooltip.HookScript, ItemRefTooltip, "OnTooltipSetItem", function(tt) OnItemTooltipShown(tt, nil, true) end)
     end
 end

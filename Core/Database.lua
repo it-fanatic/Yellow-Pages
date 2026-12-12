@@ -543,6 +543,86 @@ function YellowPages:GetCraftersForRecipe(recipeID)
     return crafters
 end
 
+-- Liefert alle Gildenmitglieder, die den Beruf des Rezepts besitzen, das Rezept aber noch nicht gelernt haben
+function YellowPages:GetMissingCraftersForRecipe(recipeID)
+    local missing = {}
+    if not recipeID or not YellowPagesDB or not YellowPagesDB.members then return missing end
+
+    local rec = self:GetRecipeInfo(recipeID)
+    if not rec or not rec.prof then return missing end
+    local targetProf = self:NormalizeProfessionName(rec.prof) or rec.prof
+    local _, myClass = UnitClass("player")
+
+    for memberName, memberData in pairs(YellowPagesDB.members) do
+        local isMe = self:IsSelf(memberName)
+        if memberData.professions then
+            local matchedProf = nil
+            for profName, profData in pairs(memberData.professions) do
+                if (self:NormalizeProfessionName(profName) or profName) == targetProf then
+                    matchedProf = profData
+                    break
+                end
+            end
+
+            if matchedProf then
+                local hasRecipe = false
+                if matchedProf.recipes then
+                    for _, id in ipairs(matchedProf.recipes) do
+                        if id == recipeID then
+                            hasRecipe = true
+                            break
+                        end
+                    end
+                end
+                if not hasRecipe then
+                    table.insert(missing, {
+                        name = isMe and self:GetPlayerFullName("player") or memberName,
+                        class = (isMe and myClass) or memberData.class or "WARRIOR",
+                        online = (isMe or memberData.online == true),
+                        isSelf = isMe,
+                        rank = matchedProf.rank or 0,
+                        maxRank = matchedProf.maxRank or 0,
+                    })
+                end
+            end
+        end
+    end
+
+    table.sort(missing, function(a, b)
+        if a.online ~= b.online then return a.online end
+        if (a.rank or 0) ~= (b.rank or 0) then return (a.rank or 0) > (b.rank or 0) end
+        return a.name < b.name
+    end)
+
+    return missing
+end
+
+-- Sucht ein Rezept anhand des Item-Namens (z.B. "Pläne: Arkanitschnitter") und der Unterkategorie
+function YellowPages:FindRecipeByItemInfo(itemName, itemSubType)
+    if not itemName or itemName == "" or not YellowPagesDB or not YellowPagesDB.recipes then return nil end
+    local craftedName = itemName:match("^[^:]+:%s*(.+)$")
+    if not craftedName or craftedName == "" then return nil end
+
+    local craftedLower = craftedName:lower()
+    local targetProf = itemSubType and self:NormalizeProfessionName(itemSubType) or nil
+
+    for recipeID, data in pairs(YellowPagesDB.recipes) do
+        local recProf = self:NormalizeProfessionName(data.prof) or data.prof
+        if (not targetProf or recProf == targetProf) and data.name and data.name:lower() == craftedLower then
+            return recipeID, data
+        end
+    end
+    -- Fallback ohne Berufsfilter, falls itemSubType abweicht
+    if targetProf then
+        for recipeID, data in pairs(YellowPagesDB.recipes) do
+            if data.name and data.name:lower() == craftedLower then
+                return recipeID, data
+            end
+        end
+    end
+    return nil
+end
+
 function YellowPages:GetRecipeInfo(recipeID)
     if not YellowPagesDB or not YellowPagesDB.recipes then return nil end
     local rec = YellowPagesDB.recipes[recipeID]
