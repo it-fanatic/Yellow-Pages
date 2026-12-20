@@ -70,6 +70,7 @@ Theme.QUALITY_INFO = {
 -- Berufs-Icons für Portrait und rechte Seiten-Tabs
 -- Hammer & Pickel aus dem Berufe-Fenster (Alle Berufe + Minimap) & Buch-Icon für die Info-Seite
 Theme.ALL_PROF_ICON = "Interface\\Icons\\UI_Profession_Icon"
+Theme.FAVORITES_ICON = "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1"
 Theme.BOOK_ICON = "Interface\\Icons\\INV_Misc_QuestionMark"
 Theme.ORDERS_ICON = "Interface\\Icons\\INV_Scroll_03"
 Theme.SHOPPING_ICON = "Interface\\Icons\\INV_Misc_Coin_01"
@@ -161,6 +162,8 @@ function Theme:GetProfessionTabsList()
     return {
         -- Alle Berufe (Hammer & Pickel Icon wie im Berufe-Fenster links)
         { key = "ALL",                       label = L["ALL_PROFESSIONS"],       icon = self.ALL_PROF_ICON, isHammer = true },
+        -- Charakter-Favoriten
+        { key = "FAVORITES",                 label = L["FAVORITES_TAB"],         icon = self.FAVORITES_ICON },
         -- Herstellungsberufe
         { key = L["PROF_ALCHEMY"],           label = L["PROF_ALCHEMY"],          icon = "Interface\\Icons\\Trade_Alchemy" },
         { key = L["PROF_BLACKSMITHING"],     label = L["PROF_BLACKSMITHING"],    icon = "Interface\\Icons\\Trade_BlackSmithing" },
@@ -180,6 +183,7 @@ end
 
 function Theme:GetProfessionIcon(profKey)
     if not profKey or profKey == "ALL" then return self.ALL_PROF_ICON end
+    if profKey == "FAVORITES" then return self.FAVORITES_ICON end
     if profKey == "INFO" then return self.BOOK_ICON end
     for _, p in ipairs(self:GetProfessionTabsList()) do
         if p.key == profKey then return p.icon end

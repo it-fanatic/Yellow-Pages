@@ -495,6 +495,44 @@ function YellowPages:RegisterGatheringProfession(memberName, classEn, profName, 
     return true, normProf, #existingRecipes
 end
 
+function YellowPages:IsFavoriteRecipe(recipeID)
+    if not recipeID or not YellowPagesCharDB or not YellowPagesCharDB.favoriteRecipes then return false end
+    return YellowPagesCharDB.favoriteRecipes[recipeID] == true
+end
+
+function YellowPages:ToggleFavoriteRecipe(recipeID)
+    if not recipeID then return false end
+    YellowPagesCharDB = YellowPagesCharDB or {}
+    YellowPagesCharDB.favoriteRecipes = YellowPagesCharDB.favoriteRecipes or {}
+    if YellowPagesCharDB.favoriteRecipes[recipeID] then
+        YellowPagesCharDB.favoriteRecipes[recipeID] = nil
+        return false
+    else
+        YellowPagesCharDB.favoriteRecipes[recipeID] = true
+        return true
+    end
+end
+
+function YellowPages:IsFavoriteCrafter(crafterName)
+    if not crafterName or not YellowPagesCharDB or not YellowPagesCharDB.favoriteCrafters then return false end
+    local key = (self:StripRealm(crafterName) or crafterName):lower()
+    return YellowPagesCharDB.favoriteCrafters[key] == true
+end
+
+function YellowPages:ToggleFavoriteCrafter(crafterName)
+    if not crafterName then return false end
+    YellowPagesCharDB = YellowPagesCharDB or {}
+    YellowPagesCharDB.favoriteCrafters = YellowPagesCharDB.favoriteCrafters or {}
+    local key = (self:StripRealm(crafterName) or crafterName):lower()
+    if YellowPagesCharDB.favoriteCrafters[key] then
+        YellowPagesCharDB.favoriteCrafters[key] = nil
+        return false
+    else
+        YellowPagesCharDB.favoriteCrafters[key] = true
+        return true
+    end
+end
+
 -- Liefert alle Handwerker für ein bestimmtes Rezept
 function YellowPages:GetCraftersForRecipe(recipeID)
     local crafters = {}
@@ -515,11 +553,13 @@ function YellowPages:GetCraftersForRecipe(recipeID)
                 if not addedForMember and profData.recipes then
                     for _, id in ipairs(profData.recipes) do
                         if id == recipeID then
+                            local cName = isMe and self:GetPlayerFullName("player") or memberName
                             table.insert(crafters, {
-                                name = isMe and self:GetPlayerFullName("player") or memberName,
+                                name = cName,
                                 class = memberData.class or "WARRIOR",
                                 online = (isMe or memberData.online == true),
                                 isSelf = isMe,
+                                isFavorite = self:IsFavoriteCrafter(cName),
                                 rank = profData.rank or 0,
                                 maxRank = profData.maxRank or 0,
                                 prof = self:NormalizeProfessionName(profName) or profName
@@ -536,6 +576,9 @@ function YellowPages:GetCraftersForRecipe(recipeID)
     table.sort(crafters, function(a, b)
         if a.online ~= b.online then
             return a.online
+        end
+        if (a.isFavorite == true) ~= (b.isFavorite == true) then
+            return a.isFavorite == true
         end
         return a.name < b.name
     end)
@@ -638,13 +681,17 @@ function YellowPages:GetFilteredRecipes(profFilter, searchFilter, onlineOnly, so
 
     local searchLower = searchFilter and searchFilter:trim():lower() or ""
     sortBy = sortBy or "NAME_ASC"
-    local normFilter = (profFilter and profFilter ~= "ALL") and (self:NormalizeProfessionName(profFilter) or profFilter) or "ALL"
+    local normFilter = (profFilter and profFilter ~= "ALL" and profFilter ~= "FAVORITES")
+        and (self:NormalizeProfessionName(profFilter) or profFilter) or (profFilter or "ALL")
 
     for recipeID, data in pairs(YellowPagesDB.recipes) do
         local quality, level = self:ResolveRecipeMetadata(data)
         local recProf = self:NormalizeProfessionName(data.prof) or data.prof
+        local isFavRecipe = self:IsFavoriteRecipe(recipeID)
 
-        local matchProf = (normFilter == "ALL" or recProf == normFilter)
+        local matchProf = (normFilter == "ALL")
+            or (normFilter == "FAVORITES" and isFavRecipe)
+            or (recProf == normFilter)
         local matchQuality = (not qualityFilter or qualityFilter == "ALL" or quality == qualityFilter)
         local matchSearch = true
 
@@ -673,14 +720,16 @@ function YellowPages:GetFilteredRecipes(profFilter, searchFilter, onlineOnly, so
                 end
             end
 
-            if (not onlineOnly or hasOnline) and (not availableOnly or #crafters > 0) then
+            local effectiveAvailableOnly = availableOnly and (normFilter ~= "FAVORITES")
+            if (not onlineOnly or hasOnline) and (not effectiveAvailableOnly or #crafters > 0) then
                 table.insert(results, {
                     recipe = data,
                     quality = quality,
                     level = level,
                     crafters = crafters,
                     crafterCount = #crafters,
-                    hasOnlineCrafter = hasOnline
+                    hasOnlineCrafter = hasOnline,
+                    isFavorite = isFavRecipe
                 })
             end
         end

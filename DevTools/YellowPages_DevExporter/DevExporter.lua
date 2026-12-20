@@ -800,11 +800,45 @@ evFrame:SetScript("OnEvent", function(_, event, arg1, arg2)
     end)
 end)
 
+function YellowPagesDev:CheckRecipeSources()
+    local T = C_TradeSkillUI
+    if not T or not T.GetAllRecipeIDs then
+        Print("C_TradeSkillUI.GetAllRecipeIDs nicht verfügbar.")
+        return
+    end
+    local ok, ids = pcall(T.GetAllRecipeIDs)
+    if not ok or type(ids) ~= "table" or #ids == 0 then
+        Print("Bitte zuerst ein Berufsfenster öffnen und dann |cffffd100/ypdev source|r eingeben.")
+        return
+    end
+
+    local withSource = 0
+    local samples = {}
+    for _, id in ipairs(ids) do
+        local info = T.GetRecipeInfo and SafeCall(T.GetRecipeInfo, id)
+        local src = (type(info) == "table" and info.sourceText) or (T.GetRecipeSourceText and SafeCall(T.GetRecipeSourceText, id))
+        if type(src) == "string" and src ~= "" then
+            withSource = withSource + 1
+            if #samples < 5 then
+                local rName = (type(info) == "table" and info.name) or ("#" .. tostring(id))
+                table.insert(samples, string.format("  - |cffffd100%s|r (%s): %s", rName, tostring(info and info.sourceType or "?"), src:gsub("\n", " / ")))
+            end
+        end
+    end
+
+    Print(string.format("Quellen-Check: |cffffffff%d / %d|r Rezepte haben einen sourceText!", withSource, #ids))
+    for _, s in ipairs(samples) do
+        DEFAULT_CHAT_FRAME:AddMessage(s)
+    end
+end
+
 SLASH_YELLOWPAGESDEV1 = "/ypdev"
 SlashCmdList["YELLOWPAGESDEV"] = function(msg)
     local cmd = (msg or ""):lower():trim()
     if cmd == "scan" then
         YellowPagesDev:ScanOpenProfession(true)
+    elseif cmd == "source" or cmd == "quelle" then
+        YellowPagesDev:CheckRecipeSources()
     elseif cmd == "on" or cmd == "aktiv" then
         YellowPagesDevDB = YellowPagesDevDB or { recipes = {}, capturedLinks = {} }
         YellowPagesDevDB.enabled = true

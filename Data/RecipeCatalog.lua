@@ -2496,3 +2496,12 @@ YellowPages.RecipeCatalog[10097] = { name = "Mithrilbarren verhütten", prof = "
 YellowPages.RecipeCatalog[10098] = { name = "Echtsilberbarren verhütten", prof = "PROF_MINING", itemID = 6037, icon = "Interface\\Icons\\INV_Ingot_08", quality = 2, level = 230, minMade = 1, maxMade = 1, reagents = { { 7911, 1 } } }
 YellowPages.RecipeCatalog[14891] = { name = "Dunkeleisenbarren verhütten", prof = "PROF_MINING", itemID = 11371, icon = "Interface\\Icons\\INV_Ingot_Mithril", quality = 1, level = 230, minMade = 1, maxMade = 1, reagents = { { 11370, 8 } } }
 YellowPages.RecipeCatalog[16153] = { name = "Thoriumbarren verhütten", prof = "PROF_MINING", itemID = 12359, icon = "Interface\\Icons\\INV_Ingot_07", quality = 1, level = 250, minMade = 1, maxMade = 1, reagents = { { 10620, 1 } } }
+
+-- Weitere Bergbau- & Forever-Custom-Rezepte
+YellowPages.RecipeCatalog[22967] = { name = "Elementium verhütten", prof = "PROF_MINING", itemID = 17771, icon = "133235", quality = 5, level = 60, minMade = 1, maxMade = 1, reagents = { { 18562, 1 }, { 12360, 10 }, { 17010, 1 }, { 18567, 3 } } }
+YellowPages.RecipeCatalog[1213638] = { name = "Obsidianangereicherten Thoriumbarren verhütten", prof = "PROF_MINING", itemID = 234003, icon = "237047", quality = 1, level = 0, minMade = 1, maxMade = 1, reagents = { { 12655, 2 }, { 22203, 2 } } }
+YellowPages.RecipeCatalog[1230161] = { name = "Leitstein", prof = "PROF_MINING", itemID = 279960, icon = "134419", quality = 1, level = 4, minMade = 1, maxMade = 1, reagents = { { 2835, 1 }, { 2840, 1 } } }
+YellowPages.RecipeCatalog[1249637] = { name = "Azerothium verhütten", prof = "PROF_MINING", itemID = 249726, icon = "612100", quality = 2, level = 55, minMade = 1, maxMade = 1, reagents = { { 249426, 2 }, { 3857, 1 } } }
+YellowPages.RecipeCatalog[1262975] = { name = "Felsgarten", prof = "PROF_MINING", itemID = 279948, icon = "134385", quality = 1, level = 28, minMade = 1, maxMade = 1, reagents = { { 2838, 2 }, { 2772, 1 }, { 2842, 1 } } }
+YellowPages.RecipeCatalog[1263071] = { name = "Geschmolzene Gießerei", prof = "PROF_MINING", itemID = 279952, icon = "5931157", quality = 1, level = 60, minMade = 1, maxMade = 1, reagents = { { 12359, 5 }, { 12365, 2 }, { 6037, 1 } } }
+YellowPages.RecipeCatalog[1306126] = { name = "Schweres Thorium verhütten", prof = "PROF_MINING", itemID = 251291, icon = "348540", quality = 2, level = 60, minMade = 1, maxMade = 1, reagents = { { 248815, 1 } } }

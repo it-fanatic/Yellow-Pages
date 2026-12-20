@@ -18,7 +18,7 @@ local selectedProfession = "ALL"
 local currentSearchQuery = ""
 local onlyOnlineCrafters = false
 local onlyAvailableCrafters = false
-local currentSortBy = "NAME_ASC"
+local currentSortBy = "LEVEL_DESC"
 local selectedQualityFilter = "ALL"
 local showingInfoPage = false
 
@@ -56,14 +56,54 @@ local function GetSortShortLabel()
     return base
 end
 
+-- Hilfsfunktion: Klickbarer Favoriten-Stern-Button (Goldstern bei aktiv, gedimmt bei inaktiv)
+local function SetStarButtonState(btn, isFav)
+    if not btn or not btn.tex then return end
+    if btn.tex.SetDesaturated then
+        btn.tex:SetDesaturated(not isFav)
+    end
+    btn.tex:SetAlpha(isFav and 1.0 or 0.28)
+    btn.isFav = isFav
+end
+
+local function CreateStarButton(parent, size, tooltipText, onClick)
+    local btn = CreateFrame("Button", nil, parent)
+    btn:SetSize(size or 15, size or 15)
+    local tex = btn:CreateTexture(nil, "ARTWORK")
+    tex:SetAllPoints()
+    tex:SetTexture(Theme.FAVORITES_ICON or "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1")
+    btn.tex = tex
+
+    local hl = btn:CreateTexture(nil, "HIGHLIGHT")
+    hl:SetAllPoints()
+    hl:SetTexture(Theme.FAVORITES_ICON or "Interface\\TargetingFrame\\UI-RaidTargetingIcon_1")
+    hl:SetAlpha(0.35)
+
+    SetStarButtonState(btn, false)
+    btn:SetScript("OnClick", onClick)
+    btn:SetScript("OnEnter", function(self)
+        GameTooltip:SetOwner(self, "ANCHOR_TOP")
+        GameTooltip:SetText(tooltipText or L["FAVORITE_RECIPE_TIP"], 1, 0.82, 0.30, 1, true)
+        GameTooltip:Show()
+    end)
+    btn:SetScript("OnLeave", function() GameTooltip:Hide() end)
+    return btn
+end
+
 -- Zählt bekannte Rezepte pro Beruf für die Seiten-Tab-Tooltips & Goldrahmen
 local function GetRecipeCountForProfession(profKey)
     if not YellowPagesDB or not YellowPagesDB.recipes then return 0 end
     local count = 0
-    for _, r in pairs(YellowPagesDB.recipes) do
-        local norm = YellowPages:NormalizeProfessionName(r.prof) or r.prof
-        if profKey == "ALL" or norm == profKey then
-            count = count + 1
+    for id, r in pairs(YellowPagesDB.recipes) do
+        if profKey == "FAVORITES" then
+            if YellowPages.IsFavoriteRecipe and YellowPages:IsFavoriteRecipe(id) then
+                count = count + 1
+            end
+        else
+            local norm = YellowPages:NormalizeProfessionName(r.prof) or r.prof
+            if profKey == "ALL" or norm == profKey then
+                count = count + 1
+            end
         end
     end
     return count
@@ -78,6 +118,10 @@ local function ShowSortAndQualityMenu(anchorBtn, onUpdate)
             for _, opt in ipairs(SORT_OPTIONS) do
                 rootDescription:CreateRadio(opt.label, function() return currentSortBy == opt.key end, function()
                     currentSortBy = opt.key
+                    if YellowPagesDB then
+                        YellowPagesDB.settings = YellowPagesDB.settings or {}
+                        YellowPagesDB.settings.sortBy = currentSortBy
+                    end
                     onUpdate()
                 end)
             end
@@ -120,6 +164,10 @@ local function ShowSortAndQualityMenu(anchorBtn, onUpdate)
             txt:SetText(opt.label)
             row:SetScript("OnClick", function()
                 currentSortBy = opt.key
+                if YellowPagesDB then
+                    YellowPagesDB.settings = YellowPagesDB.settings or {}
+                    YellowPagesDB.settings.sortBy = currentSortBy
+                end
                 sortPopup:Hide()
                 if sortPopup.onUpdate then sortPopup.onUpdate() end
             end)
@@ -194,6 +242,8 @@ function YellowPages:UpdateSideTabsAndHeader()
     local activeLabel = L["ALL_PROFESSIONS"]
     if showingInfoPage then
         activeLabel = L["INFO_PAGE_HEADER"]
+    elseif selectedProfession == "FAVORITES" then
+        activeLabel = L["FAVORITES_TAB"]
     elseif selectedProfession ~= "ALL" then
         activeLabel = selectedProfession
     end
@@ -210,9 +260,16 @@ function YellowPages:UpdateSideTabsAndHeader()
         mainFrame.fallbackTitle:SetText(titleStr)
     end
 
-    -- 2. Berufs-Tabs am rechten Rand aktualisieren (weiter nach unten versetzt auf Höhe der Innen-Panels)
+    -- 2. Berufs-Tabs am rechten Rand aktualisieren:
+    -- Oben: Alle Berufe (1) + Favoriten (2) in exakt derselben Größe (0.68) & Abstand (3px) wie unten die 3 Aktions-Tabs.
+    -- Mitte: Die 11 Berufe (3..13) vertikal zentriert zwischen Favoriten (2) und Einkaufsliste.
     if mainFrame.profTabs then
-        local prevTab = nil
+        local numTabs = #mainFrame.profTabs
+        local tabBaseH = (mainFrame.profTabs[1] and mainFrame.profTabs[1]:GetHeight()) or 48
+        if tabBaseH < 20 then tabBaseH = 48 end
+
+        local scales = {}
+        local middleHeight = 0
         for i, tab in ipairs(mainFrame.profTabs) do
             local isSelected = (not showingInfoPage) and (tab.profKey == selectedProfession)
             local recCount = GetRecipeCountForProfession(tab.profKey)
@@ -229,17 +286,43 @@ function YellowPages:UpdateSideTabsAndHeader()
                 end
             end
 
-            local scale = isSelected and 0.74 or 0.62
+            local scale
+            if i <= 2 then
+                scale = 0.68
+            else
+                scale = isSelected and 0.64 or 0.54
+            end
+            scales[i] = scale
             if math.abs((tab:GetScale() or 1) - scale) > 0.01 then
                 tab:SetScale(scale)
             end
 
+            if i >= 3 then
+                middleHeight = middleHeight + (tabBaseH * scale)
+                if i > 3 then
+                    local gap = (i == 9 or i == 12) and 6 or 1
+                    middleHeight = middleHeight + (gap * scale)
+                end
+            end
+        end
+
+        local frameH = mainFrame:GetHeight() or 590
+        local topGroupEnd = (48 * 0.68) + (tabBaseH * 0.68) * 2 + (3 * 0.68)
+        local bottomGroupStart = frameH - ((42 * 0.68) + (tabBaseH * 0.68) * 3 + (6 * 0.68))
+        local availMiddle = math.max(0, bottomGroupStart - topGroupEnd)
+        local centerGap = math.max(8, math.floor((availMiddle - middleHeight) / 2))
+
+        local prevTab = nil
+        for i, tab in ipairs(mainFrame.profTabs) do
             tab:ClearAllPoints()
-            if not prevTab then
-                tab:SetPoint("TOPLEFT", mainFrame, "TOPRIGHT", 0, -58)
+            if i == 1 then
+                tab:SetPoint("TOPLEFT", mainFrame, "TOPRIGHT", 0, -48)
+            elseif i == 2 then
+                tab:SetPoint("TOPLEFT", prevTab, "BOTTOMLEFT", 0, -3)
+            elseif i == 3 then
+                tab:SetPoint("TOPLEFT", prevTab, "BOTTOMLEFT", 0, -(centerGap / (scales[3] or 0.54)))
             else
-                -- Kleiner Abstand vor Sammelberufen (Index 8) und Nebenberufen (Index 11)
-                local gap = (i == 8 or i == 11) and 7 or 1
+                local gap = (i == 9 or i == 12) and 6 or 1
                 tab:SetPoint("TOPLEFT", prevTab, "BOTTOMLEFT", 0, -gap)
             end
             prevTab = tab
@@ -446,6 +529,9 @@ function YellowPages:CreateMainFrame()
         YellowPages:RefreshRecipeList()
     end)
     searchBox:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+
+    local settings = YellowPagesDB and YellowPagesDB.settings
+    currentSortBy = (settings and settings.sortBy) or "LEVEL_DESC"
 
     -- Sortier- & Qualitäts-Button
     local sortBtn = Theme:CreateButton(topPanel, 106, 22, GetSortShortLabel())
@@ -734,8 +820,19 @@ function YellowPages:BuildDetailPane(parent)
     end)
     iconBtn:SetScript("OnLeave", function() GameTooltip:Hide() end)
 
+    local favRecipeBtn = CreateStarButton(parent, 16, L["FAVORITE_RECIPE_TIP"], function()
+        if not selectedRecipeID then return end
+        YellowPages:ToggleFavoriteRecipe(selectedRecipeID)
+        YellowPages:UpdateSideTabsAndHeader()
+        YellowPages:RefreshRecipeList()
+        YellowPages:UpdateDetailPane()
+    end)
+    favRecipeBtn:SetPoint("TOPLEFT", iconBtn, "TOPRIGHT", 8, -2)
+    favRecipeBtn:Hide()
+    parent.favRecipeBtn = favRecipeBtn
+
     local recipeTitle = parent:CreateFontString(nil, "OVERLAY", "GameFontNormalLarge")
-    recipeTitle:SetPoint("TOPLEFT", iconBtn, "TOPRIGHT", 10, -1)
+    recipeTitle:SetPoint("TOPLEFT", favRecipeBtn, "TOPRIGHT", 5, 1)
     recipeTitle:SetPoint("RIGHT", -115, 0)
     recipeTitle:SetJustifyH("LEFT")
     recipeTitle:SetWordWrap(false)
@@ -743,7 +840,7 @@ function YellowPages:BuildDetailPane(parent)
     parent.recipeTitle = recipeTitle
 
     local recipeProf = parent:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-    recipeProf:SetPoint("TOPLEFT", recipeTitle, "BOTTOMLEFT", 0, -4)
+    recipeProf:SetPoint("TOPLEFT", iconBtn, "TOPRIGHT", 10, -23)
     recipeProf:SetTextColor(unpack(Theme.FPT.muted))
     parent.recipeProf = recipeProf
 
@@ -941,22 +1038,34 @@ function YellowPages:RefreshRecipeList()
             -- Spalte 2: Rezeptname (+ Beruf falls "Alle Berufe" aktiv)
             local nameText = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
             nameText:SetPoint("LEFT", icon, "RIGHT", 8, 5)
-            nameText:SetPoint("RIGHT", -92, 5)
+            nameText:SetPoint("RIGHT", -106, 5)
             nameText:SetJustifyH("LEFT")
             nameText:SetWordWrap(false)
             row.nameText = nameText
 
             local profText = row:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
             profText:SetPoint("LEFT", icon, "RIGHT", 8, -8)
-            profText:SetPoint("RIGHT", -92, -8)
+            profText:SetPoint("RIGHT", -106, -8)
             profText:SetJustifyH("LEFT")
             profText:SetWordWrap(false)
             profText:SetTextColor(unpack(Theme.FPT.muted))
             row.profText = profText
 
-            -- Spalte 3: Handwerker-Anzahl
+            -- Spalte 3: Favoriten-Stern & Handwerker-Anzahl
+            local favBtn = CreateStarButton(row, 13, L["FAVORITE_RECIPE_TIP"], function(self)
+                local recID = self:GetParent().recipeID
+                if recID then
+                    YellowPages:ToggleFavoriteRecipe(recID)
+                    YellowPages:UpdateSideTabsAndHeader()
+                    YellowPages:RefreshRecipeList()
+                    YellowPages:UpdateDetailPane()
+                end
+            end)
+            favBtn:SetPoint("RIGHT", -4, 0)
+            row.favBtn = favBtn
+
             local badge = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            badge:SetPoint("RIGHT", -6, 0)
+            badge:SetPoint("RIGHT", favBtn, "LEFT", -4, 0)
             badge:SetJustifyH("RIGHT")
             row.badge = badge
 
@@ -995,6 +1104,9 @@ function YellowPages:RefreshRecipeList()
         row.recipeID = rData.id
         row.recipeData = rData
         row.icon:SetTexture(rData.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
+        if row.favBtn then
+            SetStarButtonState(row.favBtn, YellowPages:IsFavoriteRecipe(rData.id))
+        end
 
         local isSelected = (selectedRecipeID == rData.id)
         row.marker:SetShown(isSelected)
@@ -1065,6 +1177,7 @@ function YellowPages:UpdateDetailPane()
     if not selectedRecipeID then
         pane.recipeTitle:SetText(L["SELECT_RECIPE"])
         pane.recipeProf:SetText("")
+        if pane.favRecipeBtn then pane.favRecipeBtn:Hide() end
         return
     end
 
@@ -1075,6 +1188,10 @@ function YellowPages:UpdateDetailPane()
 
     pane.recipeIcon:SetTexture(recipe.icon or "Interface\\Icons\\INV_Misc_QuestionMark")
     pane.recipeTitle:SetText(Theme:GetQualityColoredText(recipe.name, quality))
+    if pane.favRecipeBtn then
+        pane.favRecipeBtn:Show()
+        SetStarButtonState(pane.favRecipeBtn, self:IsFavoriteRecipe(selectedRecipeID))
+    end
 
     local metaParts = { recipe.prof or L["GENERAL"] }
     if level and level > 0 then
@@ -1180,13 +1297,23 @@ function YellowPages:UpdateDetailPane()
             row = CreateFrame("Frame", nil, crafterChild)
             row:SetSize(355, 28)
 
+            local favBtn = CreateStarButton(row, 13, L["FAVORITE_CRAFTER_TIP"], function(self)
+                local cName = self:GetParent().crafterName
+                if cName then
+                    YellowPages:ToggleFavoriteCrafter(cName)
+                    YellowPages:UpdateDetailPane()
+                end
+            end)
+            favBtn:SetPoint("LEFT", 2, 0)
+            row.favBtn = favBtn
+
             local statusDot = row:CreateTexture(nil, "ARTWORK")
             statusDot:SetSize(14, 14)
-            statusDot:SetPoint("LEFT", 4, 0)
+            statusDot:SetPoint("LEFT", favBtn, "RIGHT", 4, 0)
             row.statusDot = statusDot
 
             local nameText = row:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
-            nameText:SetPoint("LEFT", statusDot, "RIGHT", 6, 0)
+            nameText:SetPoint("LEFT", statusDot, "RIGHT", 5, 0)
             nameText:SetPoint("RIGHT", -125, 0)
             nameText:SetJustifyH("LEFT")
             row.nameText = nameText
@@ -1204,6 +1331,10 @@ function YellowPages:UpdateDetailPane()
         end
 
         row:SetPoint("TOPLEFT", 0, cY)
+        row.crafterName = c.name
+        if row.favBtn then
+            SetStarButtonState(row.favBtn, c.isFavorite == true)
+        end
 
         if c.online then
             row.statusDot:SetTexture("Interface\\FriendsFrame\\StatusIcon-Online")

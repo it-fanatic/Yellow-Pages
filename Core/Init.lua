@@ -7,7 +7,7 @@
 YellowPages = YellowPages or {}
 local L = YellowPages.L
 YellowPages.Title = "|cffffd100Yellow-Pages|r"
-YellowPages.Version = "1.0.11"
+YellowPages.Version = "1.0.12"
 YellowPages.AddonPrefix = "YELLOWPAGES"
 YellowPages.IncomingOrders = YellowPages.IncomingOrders or {}
 YellowPages.IncomingOffers = YellowPages.IncomingOffers or {}
@@ -25,6 +25,7 @@ local DEFAULT_GLOBAL_DB = {
         priceSource = "AUTO",
         onlyAvailable = true,
         onlyOnline = false,
+        sortBy = "LEVEL_DESC",
     }
 }
 
@@ -36,6 +37,8 @@ local DEFAULT_CHAR_DB = {
     orderQueue = {},           -- Bestätigte Aufträge für den Handwerker
     shoppingList = {},         -- Einkaufsliste für den Auftraggeber (öffnet sich am AH & beim Händler)
     deliveredOfflineIDs = {},  -- Bereits zugestellte Offline-Anfragen (Deduplizierung)
+    favoriteRecipes = {},      -- Favorisierte Rezepte pro Charakter ([recipeID] = true)
+    favoriteCrafters = {},     -- Favorisierte Handwerker pro Charakter ([nameLower] = true)
 }
 
 local function RegisterAddonPrefixSafe()
