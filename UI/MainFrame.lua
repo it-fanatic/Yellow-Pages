@@ -1376,7 +1376,29 @@ function YellowPages:UpdateDetailPane()
         row:Show()
         cY = cY - 30
     end
-    crafterChild:SetHeight(math.max(10, math.abs(cY)))
+
+    if not crafterChild.noCrafterText then
+        local txt = crafterChild:CreateFontString(nil, "OVERLAY", "GameFontHighlightSmall")
+        txt:SetPoint("TOPLEFT", 6, -8)
+        txt:SetWidth(342)
+        txt:SetJustifyH("LEFT")
+        txt:SetSpacing(4)
+        crafterChild.noCrafterText = txt
+    end
+
+    if #crafters == 0 then
+        local src = self.GetRecipeSource and self:GetRecipeSource(selectedRecipeID)
+        local msg = "|cff999999" .. L["NO_CRAFTERS_YET"] .. "|r"
+        if src and src ~= "" then
+            msg = msg .. "\n\n|cffffd100" .. L["SOURCE_LABEL"] .. "|r |cfff7ead1" .. src .. "|r"
+        end
+        crafterChild.noCrafterText:SetText(msg)
+        crafterChild.noCrafterText:Show()
+        crafterChild:SetHeight(65)
+    else
+        crafterChild.noCrafterText:Hide()
+        crafterChild:SetHeight(math.max(10, math.abs(cY)))
+    end
 end
 
 -- Aktualisiert das gesamte UI
@@ -1426,7 +1448,8 @@ function YellowPages:AppendRecipeStatusToTooltip(tooltip, recipeID, includeKnown
 
     local crafters = self.GetCraftersForRecipe and self:GetCraftersForRecipe(recipeID) or {}
     local missing = self.GetMissingCraftersForRecipe and self:GetMissingCraftersForRecipe(recipeID) or {}
-    if #crafters == 0 and #missing == 0 then return end
+    local sourceStr = (#crafters == 0 and self.GetRecipeSource) and self:GetRecipeSource(recipeID) or nil
+    if #crafters == 0 and #missing == 0 and not sourceStr then return end
 
     local function FormatMemberList(list, maxShown)
         local parts = {}
@@ -1452,6 +1475,9 @@ function YellowPages:AppendRecipeStatusToTooltip(tooltip, recipeID, includeKnown
         tooltip:AddLine("|cffff9966" .. L["TOOLTIP_MISSING_FOR"] .. "|r " .. FormatMemberList(missing, 5), 1, 1, 1, true)
     elseif #crafters > 0 then
         tooltip:AddLine("|cff8fdcad" .. L["TOOLTIP_ALL_HAVE_IT"] .. "|r", 1, 1, 1, true)
+    end
+    if sourceStr and sourceStr ~= "" then
+        tooltip:AddLine("|cffffd100" .. L["SOURCE_LABEL"] .. "|r " .. sourceStr, 0.97, 0.92, 0.82, true)
     end
 end
 

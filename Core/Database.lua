@@ -675,6 +675,17 @@ function YellowPages:GetRecipeInfo(recipeID)
     return rec
 end
 
+function YellowPages:GetRecipeSource(recipeID)
+    if not recipeID or not self.RecipeSources then return nil end
+    local entry = self.RecipeSources[recipeID]
+    if not entry then return nil end
+    local loc = GetLocale and GetLocale() or "enUS"
+    if loc == "deDE" then
+        return entry.de or entry.en
+    end
+    return entry.en or entry.de
+end
+
 function YellowPages:GetFilteredRecipes(profFilter, searchFilter, onlineOnly, sortBy, qualityFilter, availableOnly)
     local results = {}
     if not YellowPagesDB or not YellowPagesDB.recipes then return results end
