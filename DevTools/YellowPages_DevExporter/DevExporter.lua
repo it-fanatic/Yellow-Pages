@@ -376,6 +376,119 @@ function YellowPagesDev:BuildExportLua(onlyNew)
 end
 
 -- ============================================================================
+-- HÄNDLER-QUELLEN-SCANNER (MERCHANT_SHOW / MERCHANT_UPDATE)
+-- ============================================================================
+local function FindRecipeIDForMerchantItem(itemName, itemSubType)
+    if not itemName or itemName == "" then return nil end
+    if YellowPages and YellowPages.FindRecipeByItemInfo then
+        local id = YellowPages:FindRecipeByItemInfo(itemName, itemSubType)
+        if id then return id end
+    end
+    local craftedName = itemName:match("^[^:]+:%s*(.+)$")
+    if not craftedName or craftedName == "" then return nil end
+    local craftedLower = craftedName:lower()
+    for id, r in pairs((YellowPagesDevDB and YellowPagesDevDB.recipes) or {}) do
+        if r.name and r.name:lower() == craftedLower then
+            return id
+        end
+    end
+    return nil
+end
+
+function YellowPagesDev:ScanOpenMerchant()
+    if not GetMerchantNumItems or not GetMerchantItemLink then return end
+    local numItems = GetMerchantNumItems() or 0
+    if numItems == 0 then return end
+
+    YellowPagesDevDB = YellowPagesDevDB or { recipes = {}, capturedLinks = {}, vendorSources = {} }
+    YellowPagesDevDB.vendorSources = YellowPagesDevDB.vendorSources or {}
+    YellowPagesDevDB.unmatchedVendorRecipes = YellowPagesDevDB.unmatchedVendorRecipes or {}
+
+    local npcName = (UnitName and (UnitName("npc") or UnitName("target"))) or "Händler"
+    local zoneName = (GetZoneText and GetZoneText()) or ""
+    local found, added = 0, 0
+
+    for i = 1, numItems do
+        local link = GetMerchantItemLink(i)
+        if link then
+            local iName, _, _, _, _, itemType, itemSubType, _, _, _, _, classID = GetItemInfoSafe(link)
+            local isRecipe = (classID == 9) or (itemType == "Rezept") or (itemType == "Recipe")
+            if isRecipe and iName then
+                found = found + 1
+                local costParts = {}
+                if GetMerchantItemCostInfo and GetMerchantItemCostItem then
+                    local _, _, itemCount = GetMerchantItemCostInfo(i)
+                    if itemCount and itemCount > 0 then
+                        for c = 1, itemCount do
+                            local _, cQty, cLink, cName = GetMerchantItemCostItem(i, c)
+                            local label = cName or (cLink and GetItemInfoSafe(cLink)) or "Marke"
+                            if cQty and cQty > 0 then
+                                table.insert(costParts, string.format("%dx %s", cQty, label))
+                            end
+                        end
+                    end
+                end
+                local costStr = (#costParts > 0) and (" [" .. table.concat(costParts, ", ") .. "]") or ""
+                local zonePart = (zoneName ~= "") and (" (" .. zoneName .. ")") or ""
+                local deSrc = "Händler: " .. npcName .. zonePart .. costStr
+                local enSrc = "Vendor: " .. npcName .. zonePart .. costStr
+
+                local recipeID = FindRecipeIDForMerchantItem(iName, itemSubType)
+                if recipeID then
+                    if not YellowPagesDevDB.vendorSources[recipeID] then
+                        added = added + 1
+                    end
+                    YellowPagesDevDB.vendorSources[recipeID] = {
+                        id = recipeID,
+                        itemName = iName,
+                        de = deSrc,
+                        en = enSrc,
+                    }
+                else
+                    local itemID = tonumber(link:match("item:(%d+)")) or 0
+                    YellowPagesDevDB.unmatchedVendorRecipes[itemID > 0 and itemID or iName] = {
+                        itemID = itemID,
+                        itemName = iName,
+                        subType = itemSubType,
+                        de = deSrc,
+                        en = enSrc,
+                    }
+                end
+            end
+        end
+    end
+
+    if found > 0 then
+        Print(string.format("Händler |cffffd100%s|r (%s): |cffffffff%d|r Rezepte gescannt (|cff00ff00%d neu|r).", npcName, zoneName, found, added))
+        if self.RefreshUI then self:RefreshUI() end
+    end
+end
+
+function YellowPagesDev:BuildSourcesExportLua()
+    YellowPagesDevDB = YellowPagesDevDB or {}
+    local list = {}
+    for _, s in pairs(YellowPagesDevDB.vendorSources or {}) do
+        table.insert(list, s)
+    end
+    table.sort(list, function(a, b) return (a.id or 0) < (b.id or 0) end)
+
+    local lines = {}
+    table.insert(lines, string.format("-- Händler-Quellen exportiert am %s (%d Rezepte)", date("%Y-%m-%d %H:%M:%S"), #list))
+    for _, s in ipairs(list) do
+        table.insert(lines, string.format(
+            'YellowPages.RecipeSources[%d] = { de = "%s", en = "%s" }',
+            s.id,
+            EscapeLuaString(s.de),
+            EscapeLuaString(s.en)
+        ))
+    end
+
+    local result = table.concat(lines, "\n")
+    YellowPagesDevDB.lastSourcesExportLua = result
+    return result, #list
+end
+
+-- ============================================================================
 -- CHAT-LINK-SAMMLER (Handelschannel, Gilde, Sagen, Flüstern)
 -- ============================================================================
 local function StripRealm(name)
@@ -547,6 +660,27 @@ function YellowPagesDev:RefreshUI()
         end
     end
 
+    -- Quellen-Statistik (Katalog vs. RecipeSources + neu gescannte Händler-Quellen)
+    local catRef = (YellowPages and YellowPages.RecipeCatalog) or (YellowPagesDevDB.recipes or {})
+    local srcRef = (YellowPages and YellowPages.RecipeSources) or {}
+    local vSrcRef = YellowPagesDevDB.vendorSources or {}
+
+    local catalogTotal, sourcesKnown, sourcesMissing = 0, 0, 0
+    for id, _ in pairs(catRef) do
+        catalogTotal = catalogTotal + 1
+        if srcRef[id] or vSrcRef[id] then
+            sourcesKnown = sourcesKnown + 1
+        else
+            sourcesMissing = sourcesMissing + 1
+        end
+    end
+    local vendorScannedNew = 0
+    for id, _ in pairs(vSrcRef) do
+        if not srcRef[id] then
+            vendorScannedNew = vendorScannedNew + 1
+        end
+    end
+
     local timestamps = YellowPagesDevDB.profTimestamps or {}
     local parts = {}
     for p, st in pairs(byProf) do
@@ -555,8 +689,10 @@ function YellowPagesDev:RefreshUI()
         table.insert(parts, string.format("• |cffffd100%s:|r %d (|cff00ff00+%d neu|r)%s", label, st.total, st.newCount, tsStr))
     end
     table.sort(parts)
-    devFrame.statsText:SetText(string.format("Gesamt: |cffffffff%d|r Rezepte (|cff00ff00%d neu|r)\n%s",
-        totalAll, totalNew, #parts > 0 and table.concat(parts, "\n") or "Noch nichts gescannt — öffne ein Berufsfenster!"))
+    devFrame.statsText:SetText(string.format(
+        "Gesamt: |cffffffff%d|r Rezepte (|cff00ff00%d neu|r)   |   Quellen: |cff8fdcad%d|r / %d (|cff00ff00+%d neu|r, |cffff9966%d fehlen|r)\n%s",
+        totalAll, totalNew, sourcesKnown, catalogTotal, vendorScannedNew, sourcesMissing,
+        #parts > 0 and table.concat(parts, "\n") or "Noch nichts gescannt — öffne ein Berufsfenster!"))
 
     self:RefreshLinksUI()
 end
@@ -616,26 +752,38 @@ function YellowPagesDev:ToggleUI()
         end
 
         local btnScan = CreateFrame("Button", nil, devFrame, "UIPanelButtonTemplate")
-        btnScan:SetSize(135, 24)
+        btnScan:SetSize(115, 24)
         btnScan:SetPoint("BOTTOMLEFT", 18, 14)
         btnScan:SetText("Beruf scannen")
         btnScan:SetScript("OnClick", function() YellowPagesDev:ScanOpenProfession(true) end)
 
         local btnExpNew = CreateFrame("Button", nil, devFrame, "UIPanelButtonTemplate")
-        btnExpNew:SetSize(155, 24)
-        btnExpNew:SetPoint("LEFT", btnScan, "RIGHT", 8, 0)
-        btnExpNew:SetText("Nur NEUE exportieren")
+        btnExpNew:SetSize(135, 24)
+        btnExpNew:SetPoint("LEFT", btnScan, "RIGHT", 6, 0)
+        btnExpNew:SetText("Nur NEUE export.")
         btnExpNew:SetScript("OnClick", function() DoExport(true) end)
 
         local btnExpAll = CreateFrame("Button", nil, devFrame, "UIPanelButtonTemplate")
-        btnExpAll:SetSize(145, 24)
-        btnExpAll:SetPoint("LEFT", btnExpNew, "RIGHT", 8, 0)
+        btnExpAll:SetSize(125, 24)
+        btnExpAll:SetPoint("LEFT", btnExpNew, "RIGHT", 6, 0)
         btnExpAll:SetText("ALLE exportieren")
         btnExpAll:SetScript("OnClick", function() DoExport(false) end)
 
+        local btnExpSrc = CreateFrame("Button", nil, devFrame, "UIPanelButtonTemplate")
+        btnExpSrc:SetSize(135, 24)
+        btnExpSrc:SetPoint("LEFT", btnExpAll, "RIGHT", 6, 0)
+        btnExpSrc:SetText("Quellen exportieren")
+        btnExpSrc:SetScript("OnClick", function()
+            local txt, count = YellowPagesDev:BuildSourcesExportLua()
+            editBox:SetText(txt)
+            editBox:HighlightText()
+            editBox:SetFocus()
+            Print(string.format("Quellen-Export erstellt (%d Händler-Rezepte). Strg+C oder aus SavedVariables\\YellowPages_DevExporter.lua!", count))
+        end)
+
         local btnClear = CreateFrame("Button", nil, devFrame, "UIPanelButtonTemplate")
-        btnClear:SetSize(105, 24)
-        btnClear:SetPoint("LEFT", btnExpAll, "RIGHT", 8, 0)
+        btnClear:SetSize(95, 24)
+        btnClear:SetPoint("LEFT", btnExpSrc, "RIGHT", 6, 0)
         btnClear:SetText("DB leeren")
         btnClear:SetScript("OnClick", function()
             YellowPagesDevDB = YellowPagesDevDB or {}
@@ -667,6 +815,29 @@ function YellowPagesDev:ToggleUI()
             self:SetText("< " .. TRADE_REQUEST_PROFS[selectedTradeProfIdx] .. " >")
         end)
 
+        local DEFAULT_TRADE_TEMPLATE = "Hallo! Hätte jemand kurz seinen [%s]-Link für unser Gilden-Verzeichnis? Einmal posten oder flüstern wäre super!"
+
+        local tradeMsgBox = CreateFrame("EditBox", "YellowPagesDevTradeBox", devFrame, "InputBoxTemplate")
+        tradeMsgBox:SetSize(270, 22)
+        tradeMsgBox:SetPoint("TOPLEFT", 688, -114)
+        tradeMsgBox:SetAutoFocus(false)
+        tradeMsgBox:SetMaxLetters(240)
+        tradeMsgBox:SetText((YellowPagesDevDB and YellowPagesDevDB.tradeTemplate and YellowPagesDevDB.tradeTemplate ~= "") and YellowPagesDevDB.tradeTemplate or DEFAULT_TRADE_TEMPLATE)
+        tradeMsgBox:SetCursorPosition(0)
+        tradeMsgBox:SetScript("OnTextChanged", function(self)
+            YellowPagesDevDB = YellowPagesDevDB or { recipes = {}, capturedLinks = {}, vendorSources = {} }
+            YellowPagesDevDB.tradeTemplate = self:GetText()
+        end)
+        tradeMsgBox:SetScript("OnEscapePressed", function(self) self:ClearFocus() end)
+        tradeMsgBox:SetScript("OnEnterPressed", function(self) self:ClearFocus() end)
+        tradeMsgBox:SetScript("OnEnter", function(self)
+            GameTooltip:SetOwner(self, "ANCHOR_TOP")
+            GameTooltip:SetText("Eigener Handelschat-Text", 1, 0.82, 0.30)
+            GameTooltip:AddLine("Platzhalter %s wird automatisch durch den gewählten Beruf ersetzt.", 1, 1, 1, true)
+            GameTooltip:Show()
+        end)
+        tradeMsgBox:SetScript("OnLeave", function() GameTooltip:Hide() end)
+
         local btnAskTrade = CreateFrame("Button", nil, devFrame, "UIPanelButtonTemplate")
         btnAskTrade:SetSize(138, 22)
         btnAskTrade:SetPoint("LEFT", btnPickProf, "RIGHT", 6, 0)
@@ -692,7 +863,11 @@ function YellowPagesDev:ToggleUI()
                 end
             end
             tradeChanID = tradeChanID or 2
-            local askMsg = string.format("Hallo! Hätte jemand kurz seinen [%s]-Link für unser Gilden-Verzeichnis? Einmal posten oder flüstern wäre super!", profLabel)
+            local tmpl = tradeMsgBox:GetText()
+            if not tmpl or tmpl:trim() == "" then
+                tmpl = DEFAULT_TRADE_TEMPLATE
+            end
+            local askMsg = tmpl:gsub("%%s", function() return profLabel end)
             local ok = pcall(SendChatMessage, askMsg, "CHANNEL", nil, tradeChanID)
             if ok then
                 local reqKey = ResolveProfKey(profLabel, nil)
@@ -706,7 +881,7 @@ function YellowPagesDev:ToggleUI()
         end)
 
         local linksScroll = CreateFrame("ScrollFrame", "YellowPagesDevLinksScroll", devFrame, "UIPanelScrollFrameTemplate")
-        linksScroll:SetPoint("TOPLEFT", 682, -116)
+        linksScroll:SetPoint("TOPLEFT", 682, -144)
         linksScroll:SetPoint("BOTTOMRIGHT", -34, 48)
 
         local linksChild = CreateFrame("Frame", nil, linksScroll)
@@ -767,20 +942,24 @@ for _, ev in ipairs({
     "CHAT_MSG_SAY",
     "CHAT_MSG_YELL",
     "CHAT_MSG_WHISPER",
+    "MERCHANT_SHOW",
+    "MERCHANT_UPDATE",
 }) do
     pcall(evFrame.RegisterEvent, evFrame, ev)
 end
 
 local pending = false
+local merchantPending = false
 evFrame:SetScript("OnEvent", function(_, event, arg1, arg2)
     if event == "ADDON_LOADED" then
         if arg1 == "YellowPages_DevExporter" then
-            YellowPagesDevDB = YellowPagesDevDB or { recipes = {}, capturedLinks = {}, enabled = true }
+            YellowPagesDevDB = YellowPagesDevDB or { recipes = {}, capturedLinks = {}, vendorSources = {}, enabled = true }
             YellowPagesDevDB.recipes = YellowPagesDevDB.recipes or {}
             YellowPagesDevDB.capturedLinks = YellowPagesDevDB.capturedLinks or {}
+            YellowPagesDevDB.vendorSources = YellowPagesDevDB.vendorSources or {}
             if YellowPagesDevDB.enabled == nil then YellowPagesDevDB.enabled = true end
             if YellowPagesDevDB.enabled then
-                Print("Geladen (AKTIV)! Öffne Berufe oder sammle Chat-Links mit |cffffd100/ypdev|r.")
+                Print("Geladen (AKTIV)! Öffne Berufe, Händler oder sammle Chat-Links mit |cffffd100/ypdev|r.")
             else
                 Print("Geladen (|cffff5555INAKTIV|r). Aktivieren mit |cffffd100/ypdev on|r.")
             end
@@ -788,6 +967,15 @@ evFrame:SetScript("OnEvent", function(_, event, arg1, arg2)
         return
     end
     if YellowPagesDevDB and YellowPagesDevDB.enabled == false then return end
+    if event == "MERCHANT_SHOW" or event == "MERCHANT_UPDATE" then
+        if merchantPending then return end
+        merchantPending = true
+        C_Timer.After(0.35, function()
+            merchantPending = false
+            YellowPagesDev:ScanOpenMerchant()
+        end)
+        return
+    end
     if event:sub(1, 9) == "CHAT_MSG_" then
         YellowPagesDev:CaptureChatLinks(arg1, arg2)
         return

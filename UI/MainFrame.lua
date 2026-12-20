@@ -1388,10 +1388,8 @@ function YellowPages:UpdateDetailPane()
 
     if #crafters == 0 then
         local src = self.GetRecipeSource and self:GetRecipeSource(selectedRecipeID)
-        local msg = "|cff999999" .. L["NO_CRAFTERS_YET"] .. "|r"
-        if src and src ~= "" then
-            msg = msg .. "\n\n|cffffd100" .. L["SOURCE_LABEL"] .. "|r |cfff7ead1" .. src .. "|r"
-        end
+        local srcDisplay = (src and src ~= "") and src or ("|cff999999" .. L["UNKNOWN"] .. "|r")
+        local msg = "|cff999999" .. L["NO_CRAFTERS_YET"] .. "|r\n\n|cffffd100" .. L["SOURCE_LABEL"] .. "|r |cfff7ead1" .. srcDisplay .. "|r"
         crafterChild.noCrafterText:SetText(msg)
         crafterChild.noCrafterText:Show()
         crafterChild:SetHeight(65)
@@ -1448,8 +1446,8 @@ function YellowPages:AppendRecipeStatusToTooltip(tooltip, recipeID, includeKnown
 
     local crafters = self.GetCraftersForRecipe and self:GetCraftersForRecipe(recipeID) or {}
     local missing = self.GetMissingCraftersForRecipe and self:GetMissingCraftersForRecipe(recipeID) or {}
-    local sourceStr = (#crafters == 0 and self.GetRecipeSource) and self:GetRecipeSource(recipeID) or nil
-    if #crafters == 0 and #missing == 0 and not sourceStr then return end
+    local sourceStr = self.GetRecipeSource and self:GetRecipeSource(recipeID) or nil
+    local srcDisplay = (sourceStr and sourceStr ~= "") and sourceStr or ("|cff999999" .. L["UNKNOWN"] .. "|r")
 
     local function FormatMemberList(list, maxShown)
         local parts = {}
@@ -1476,9 +1474,7 @@ function YellowPages:AppendRecipeStatusToTooltip(tooltip, recipeID, includeKnown
     elseif #crafters > 0 then
         tooltip:AddLine("|cff8fdcad" .. L["TOOLTIP_ALL_HAVE_IT"] .. "|r", 1, 1, 1, true)
     end
-    if sourceStr and sourceStr ~= "" then
-        tooltip:AddLine("|cffffd100" .. L["SOURCE_LABEL"] .. "|r " .. sourceStr, 0.97, 0.92, 0.82, true)
-    end
+    tooltip:AddLine("|cffffd100" .. L["SOURCE_LABEL"] .. "|r " .. srcDisplay, 0.97, 0.92, 0.82, true)
 end
 
 -- Globaler Tooltip-Hook für Rezept-Items (z.B. "Pläne: ...", "Muster: ...", "Formel: ...")
