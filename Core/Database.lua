@@ -686,6 +686,146 @@ function YellowPages:GetRecipeSource(recipeID)
     return entry.en or entry.de
 end
 
+local EQUIP_LOC_TO_CAT = {
+    INVTYPE_HEAD           = "CAT_HEAD",
+    INVTYPE_SHOULDER       = "CAT_SHOULDER",
+    INVTYPE_CLOAK          = "CAT_CLOAK",
+    INVTYPE_CHEST          = "CAT_CHEST",
+    INVTYPE_ROBE           = "CAT_CHEST",
+    INVTYPE_WRIST          = "CAT_WRIST",
+    INVTYPE_HAND           = "CAT_HAND",
+    INVTYPE_WAIST          = "CAT_WAIST",
+    INVTYPE_LEGS           = "CAT_LEGS",
+    INVTYPE_FEET           = "CAT_FEET",
+    INVTYPE_FINGER         = "CAT_JEWELRY",
+    INVTYPE_NECK           = "CAT_JEWELRY",
+    INVTYPE_TRINKET        = "CAT_JEWELRY",
+    INVTYPE_SHIELD         = "CAT_OFFHAND",
+    INVTYPE_HOLDABLE       = "CAT_OFFHAND",
+    INVTYPE_WEAPON         = "CAT_WEAPONS",
+    INVTYPE_2HWEAPON       = "CAT_WEAPONS",
+    INVTYPE_WEAPONMAINHAND = "CAT_WEAPONS",
+    INVTYPE_WEAPONOFFHAND  = "CAT_WEAPONS",
+    INVTYPE_RANGED         = "CAT_WEAPONS",
+    INVTYPE_RANGEDRIGHT    = "CAT_WEAPONS",
+    INVTYPE_THROWN         = "CAT_WEAPONS",
+    INVTYPE_BAG            = "CAT_BAGS",
+    INVTYPE_QUIVER         = "CAT_BAGS",
+    INVTYPE_AMMO           = "CAT_AMMO",
+}
+
+local CATEGORY_ORDER = {
+    CAT_REAGENTS     = 1,
+    CAT_ENHANCEMENTS = 2,
+    CAT_BAGS         = 3,
+    CAT_ORES_STONES  = 4,
+    CAT_SMELTING     = 5,
+    CAT_POTIONS      = 6,
+    CAT_ELIXIRS      = 7,
+    CAT_FLASKS       = 8,
+    CAT_TRANSMUTE    = 9,
+    CAT_BANDAGES     = 10,
+    CAT_HEAD         = 11,
+    CAT_SHOULDER     = 12,
+    CAT_CLOAK        = 13,
+    CAT_CHEST        = 14,
+    CAT_WRIST        = 15,
+    CAT_HAND         = 16,
+    CAT_WAIST        = 17,
+    CAT_LEGS         = 18,
+    CAT_FEET         = 19,
+    CAT_WEAPONS      = 20,
+    CAT_OFFHAND      = 21,
+    CAT_JEWELRY      = 22,
+    CAT_EXPLOSIVES   = 23,
+    CAT_AMMO         = 24,
+    CAT_OTHER        = 99,
+}
+
+function YellowPages:GetRecipeCategory(recipeData)
+    if not recipeData then return "CAT_OTHER", L["CAT_OTHER"], 99 end
+    if recipeData._catKey then
+        return recipeData._catKey, L[recipeData._catKey] or L["CAT_OTHER"], CATEGORY_ORDER[recipeData._catKey] or 99
+    end
+
+    local catKey = nil
+    local normProf = self:NormalizeProfessionName(recipeData.prof) or recipeData.prof
+    local nameLow = (recipeData.name or ""):lower()
+
+    -- 1. Sammelberufe & Verhütten
+    if normProf == L["PROF_MINING"] then
+        catKey = (recipeData.id and recipeData.id >= 900000) and "CAT_ORES_STONES" or "CAT_SMELTING"
+    elseif normProf == L["PROF_HERBALISM"] or normProf == L["PROF_SKINNING"] then
+        catKey = "CAT_REAGENTS"
+    end
+
+    -- 2. Ausrüstungs-Slot / Item-Klasse über GetItemInfoSafe
+    local itemKey = (recipeData.itemID and recipeData.itemID > 0 and recipeData.itemID) or recipeData.itemLink
+    if not catKey and itemKey then
+        local _, _, _, _, _, _, _, _, equipLoc, _, _, classID = self:GetItemInfoSafe(itemKey)
+        if equipLoc and EQUIP_LOC_TO_CAT[equipLoc] then
+            catKey = EQUIP_LOC_TO_CAT[equipLoc]
+        elseif classID == 1 then
+            catKey = "CAT_BAGS"
+        elseif classID == 6 then
+            catKey = "CAT_AMMO"
+        elseif classID == 7 then
+            catKey = "CAT_REAGENTS"
+        end
+    end
+
+    -- 3. Namens-Muster (für Verzauberkunst, Alchemie, Erste Hilfe, Rüstungssets, Taschen, Bomben)
+    if not catKey then
+        if nameLow:find("rüstungsset") or nameLow:find("armor kit") or nameLow:find("schärfstein") or nameLow:find("gewichtsstein") or nameLow:find("schleifstein") or nameLow:find("zauberfaden") or nameLow:find("zielfernrohr") then
+            catKey = "CAT_ENHANCEMENTS"
+        elseif nameLow:find("tasche") or nameLow:find("beutel") or nameLow:find("köcher") or nameLow:find("bag") or nameLow:find("pouch") or nameLow:find("quiver") then
+            catKey = "CAT_BAGS"
+        elseif nameLow:find("transmut") then
+            catKey = "CAT_TRANSMUTE"
+        elseif nameLow:find("fläschchen") or nameLow:find("flask") then
+            catKey = "CAT_FLASKS"
+        elseif nameLow:find("elixier") or nameLow:find("elixir") then
+            catKey = "CAT_ELIXIRS"
+        elseif nameLow:find("verband") or nameLow:find("bandage") then
+            catKey = "CAT_BANDAGES"
+        elseif nameLow:find("trank") or nameLow:find("potion") or nameLow:find("gegengift") or nameLow:find("anti%-venom") then
+            catKey = "CAT_POTIONS"
+        elseif nameLow:find("dynamit") or nameLow:find("bombe") or nameLow:find("granate") or nameLow:find("spreng") or nameLow:find("bomb") or nameLow:find("grenade") then
+            catKey = "CAT_EXPLOSIVES"
+        elseif nameLow:find("kugel") or nameLow:find("geschoss") or nameLow:find("pfeil") or nameLow:find("bullet") or nameLow:find("shell") then
+            catKey = "CAT_AMMO"
+        elseif nameLow:find("umhang") or nameLow:find("cape") or nameLow:find("cloak") then
+            catKey = "CAT_CLOAK"
+        elseif nameLow:find("helm") or nameLow:find("kappe") or nameLow:find("kapuze") or nameLow:find("hut") or nameLow:find("gugel") or nameLow:find("stirnband") or nameLow:find("brille") or nameLow:find("maske") then
+            catKey = "CAT_HEAD"
+        elseif nameLow:find("schulter") or nameLow:find("schiftung") or nameLow:find("shoulder") then
+            catKey = "CAT_SHOULDER"
+        elseif nameLow:find("armschiene") or nameLow:find("handgelenk") or nameLow:find("armschützer") or nameLow:find("manschette") or nameLow:find("bracer") then
+            catKey = "CAT_WRIST"
+        elseif nameLow:find("handschuh") or nameLow:find("stulpen") or nameLow:find("fäustling") or nameLow:find("glove") then
+            catKey = "CAT_HAND"
+        elseif nameLow:find("gürtel") or nameLow:find("kordel") or nameLow:find("schärpe") or nameLow:find("belt") then
+            catKey = "CAT_WAIST"
+        elseif nameLow:find("hose") or nameLow:find("gamasche") or nameLow:find("beinkleid") or nameLow:find("pant") or nameLow:find("legging") then
+            catKey = "CAT_LEGS"
+        elseif nameLow:find("stiefel") or nameLow:find("schuh") or nameLow:find("sabatons") or nameLow:find("fußlappen") or nameLow:find("boot") then
+            catKey = "CAT_FEET"
+        elseif nameLow:find("brust") or nameLow:find("weste") or nameLow:find("tunika") or nameLow:find("harnisch") or nameLow:find("panzer") or nameLow:find("robe") or nameLow:find("wams") or nameLow:find("hemd") or nameLow:find("chest") then
+            catKey = "CAT_CHEST"
+        elseif nameLow:find("schild") or nameLow:find("shield") then
+            catKey = "CAT_OFFHAND"
+        elseif nameLow:find("waffe") or nameLow:find("zweihand") or nameLow:find("zauberstab") or nameLow:find("schwert") or nameLow:find("axt") or nameLow:find("dolch") or nameLow:find("kolben") or nameLow:find("gewehr") or nameLow:find("weapon") then
+            catKey = "CAT_WEAPONS"
+        elseif nameLow:find("rute") or nameLow:find("rod") or nameLow:find("öl") or nameLow:find("oil") or nameLow:find("leder") or nameLow:find("balg") or nameLow:find("stoffballen") or nameLow:find("barren") then
+            catKey = "CAT_REAGENTS"
+        end
+    end
+
+    catKey = catKey or "CAT_OTHER"
+    recipeData._catKey = catKey
+    return catKey, L[catKey] or L["CAT_OTHER"], CATEGORY_ORDER[catKey] or 99
+end
+
 function YellowPages:GetFilteredRecipes(profFilter, searchFilter, onlineOnly, sortBy, qualityFilter, availableOnly)
     local results = {}
     if not YellowPagesDB or not YellowPagesDB.recipes then return results end
@@ -733,6 +873,7 @@ function YellowPages:GetFilteredRecipes(profFilter, searchFilter, onlineOnly, so
 
             local effectiveAvailableOnly = availableOnly and (normFilter ~= "FAVORITES")
             if (not onlineOnly or hasOnline) and (not effectiveAvailableOnly or #crafters > 0) then
+                local catKey, catLabel, catOrder = self:GetRecipeCategory(data)
                 table.insert(results, {
                     recipe = data,
                     quality = quality,
@@ -740,7 +881,10 @@ function YellowPages:GetFilteredRecipes(profFilter, searchFilter, onlineOnly, so
                     crafters = crafters,
                     crafterCount = #crafters,
                     hasOnlineCrafter = hasOnline,
-                    isFavorite = isFavRecipe
+                    isFavorite = isFavRecipe,
+                    categoryKey = catKey,
+                    categoryLabel = catLabel,
+                    categoryOrder = catOrder,
                 })
             end
         end

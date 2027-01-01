@@ -9,7 +9,11 @@ YellowPages.RecipeSources = YellowPages.RecipeSources or {}
 
 YellowPages.RecipeSources[3503] = { de = "Händler: Krinkle Goodsteel (Tanaris)", en = "Vendor: Krinkle Goodsteel (Tanaris)" }
 YellowPages.RecipeSources[17555] = { de = "Händler: Nina Surefire (Rotkammgebirge)", en = "Vendor: Nina Surefire (Rotkammgebirge)" }
+YellowPages.RecipeSources[19049] = { de = "Händler: Leonard Porter (Westliche Pestländer)", en = "Vendor: Leonard Porter (Westliche Pestländer)" }
+YellowPages.RecipeSources[19067] = { de = "Händler: Leonard Porter (Westliche Pestländer)", en = "Vendor: Leonard Porter (Westliche Pestländer)" }
 YellowPages.RecipeSources[22480] = { de = "Händler: Gastwirt Fizzgrimble (Tanaris)", en = "Vendor: Gastwirt Fizzgrimble (Tanaris)" }
+YellowPages.RecipeSources[23190] = { de = "Händler: Bombus Finespindle (Ironforge)", en = "Vendor: Bombus Finespindle (Ironforge)" }
+YellowPages.RecipeSources[23507] = { de = "Händler: Zorbin Fandazzle (Feralas)", en = "Vendor: Zorbin Fandazzle (Feralas)" }
 YellowPages.RecipeSources[25704] = { de = "Händler: Kalsey Sanden (Rotkammgebirge)", en = "Vendor: Kalsey Sanden (Rotkammgebirge)" }
 YellowPages.RecipeSources[25954] = { de = "Händler: Kalsey Sanden (Rotkammgebirge)", en = "Vendor: Kalsey Sanden (Rotkammgebirge)" }
 YellowPages.RecipeSources[1213622] = { de = "Händler: Alynsia (Rotkammgebirge)", en = "Vendor: Alynsia (Rotkammgebirge)" }
@@ -189,6 +193,13 @@ YellowPages.RecipeSources[1255069] = { de = "Händler: Daniel Stitchsong (Rotkam
 YellowPages.RecipeSources[1255070] = { de = "Händler: Daniel Stitchsong (Rotkammgebirge)", en = "Vendor: Daniel Stitchsong (Rotkammgebirge)" }
 YellowPages.RecipeSources[1255071] = { de = "Händler: Daniel Stitchsong (Rotkammgebirge)", en = "Vendor: Daniel Stitchsong (Rotkammgebirge)" }
 YellowPages.RecipeSources[1255073] = { de = "Händler: Daniel Stitchsong (Rotkammgebirge)", en = "Vendor: Daniel Stitchsong (Rotkammgebirge)" }
+YellowPages.RecipeSources[1255075] = { de = "Händler: Oma Finespindle (Ironforge)", en = "Vendor: Oma Finespindle (Ironforge)" }
+YellowPages.RecipeSources[1255076] = { de = "Händler: Oma Finespindle (Ironforge)", en = "Vendor: Oma Finespindle (Ironforge)" }
+YellowPages.RecipeSources[1255077] = { de = "Händler: Oma Finespindle (Ironforge)", en = "Vendor: Oma Finespindle (Ironforge)" }
+YellowPages.RecipeSources[1255078] = { de = "Händler: Oma Finespindle (Ironforge)", en = "Vendor: Oma Finespindle (Ironforge)" }
+YellowPages.RecipeSources[1255079] = { de = "Händler: Oma Finespindle (Ironforge)", en = "Vendor: Oma Finespindle (Ironforge)" }
+YellowPages.RecipeSources[1255080] = { de = "Händler: Oma Finespindle (Ironforge)", en = "Vendor: Oma Finespindle (Ironforge)" }
+YellowPages.RecipeSources[1255081] = { de = "Händler: Oma Finespindle (Ironforge)", en = "Vendor: Oma Finespindle (Ironforge)" }
 YellowPages.RecipeSources[1255082] = { de = "Händler: Daniel Stitchsong (Rotkammgebirge)", en = "Vendor: Daniel Stitchsong (Rotkammgebirge)" }
 YellowPages.RecipeSources[1255083] = { de = "Händler: Daniel Stitchsong (Rotkammgebirge)", en = "Vendor: Daniel Stitchsong (Rotkammgebirge)" }
 YellowPages.RecipeSources[1255084] = { de = "Händler: Daniel Stitchsong (Rotkammgebirge)", en = "Vendor: Daniel Stitchsong (Rotkammgebirge)" }
@@ -213,6 +224,8 @@ YellowPages.RecipeSources[1255118] = { de = "Händler: Daniel Stitchsong (Rotkam
 YellowPages.RecipeSources[1255119] = { de = "Händler: Daniel Stitchsong (Rotkammgebirge)", en = "Vendor: Daniel Stitchsong (Rotkammgebirge)" }
 YellowPages.RecipeSources[1255120] = { de = "Händler: Daniel Stitchsong (Rotkammgebirge)", en = "Vendor: Daniel Stitchsong (Rotkammgebirge)" }
 YellowPages.RecipeSources[1255121] = { de = "Händler: Daniel Stitchsong (Rotkammgebirge)", en = "Vendor: Daniel Stitchsong (Rotkammgebirge)" }
+YellowPages.RecipeSources[1255123] = { de = "Händler: Bombus Finespindle (Ironforge)", en = "Vendor: Bombus Finespindle (Ironforge)" }
+YellowPages.RecipeSources[1255124] = { de = "Händler: Bombus Finespindle (Ironforge)", en = "Vendor: Bombus Finespindle (Ironforge)" }
 YellowPages.RecipeSources[1255125] = { de = "Händler: Daniel Stitchsong (Rotkammgebirge)", en = "Vendor: Daniel Stitchsong (Rotkammgebirge)" }
 YellowPages.RecipeSources[1255126] = { de = "Händler: Daniel Stitchsong (Rotkammgebirge)", en = "Vendor: Daniel Stitchsong (Rotkammgebirge)" }
 YellowPages.RecipeSources[1255127] = { de = "Händler: Daniel Stitchsong (Rotkammgebirge)", en = "Vendor: Daniel Stitchsong (Rotkammgebirge)" }
@@ -225,6 +238,10 @@ YellowPages.RecipeSources[1255139] = { de = "Händler: Daniel Stitchsong (Rotkam
 YellowPages.RecipeSources[1255140] = { de = "Händler: Daniel Stitchsong (Rotkammgebirge)", en = "Vendor: Daniel Stitchsong (Rotkammgebirge)" }
 YellowPages.RecipeSources[1255141] = { de = "Händler: Daniel Stitchsong (Rotkammgebirge)", en = "Vendor: Daniel Stitchsong (Rotkammgebirge)" }
 YellowPages.RecipeSources[1255142] = { de = "Händler: Daniel Stitchsong (Rotkammgebirge)", en = "Vendor: Daniel Stitchsong (Rotkammgebirge)" }
+YellowPages.RecipeSources[1255143] = { de = "Händler: Oma Finespindle (Ironforge)", en = "Vendor: Oma Finespindle (Ironforge)" }
+YellowPages.RecipeSources[1255144] = { de = "Händler: Oma Finespindle (Ironforge)", en = "Vendor: Oma Finespindle (Ironforge)" }
+YellowPages.RecipeSources[1255145] = { de = "Händler: Oma Finespindle (Ironforge)", en = "Vendor: Oma Finespindle (Ironforge)" }
+YellowPages.RecipeSources[1255146] = { de = "Händler: Oma Finespindle (Ironforge)", en = "Vendor: Oma Finespindle (Ironforge)" }
 YellowPages.RecipeSources[1257370] = { de = "Händler: Mivin Shadowweave (Rotkammgebirge)", en = "Vendor: Mivin Shadowweave (Rotkammgebirge)" }
 YellowPages.RecipeSources[1257371] = { de = "Händler: Mivin Shadowweave (Rotkammgebirge)", en = "Vendor: Mivin Shadowweave (Rotkammgebirge)" }
 YellowPages.RecipeSources[1257372] = { de = "Händler: Mivin Shadowweave (Rotkammgebirge)", en = "Vendor: Mivin Shadowweave (Rotkammgebirge)" }

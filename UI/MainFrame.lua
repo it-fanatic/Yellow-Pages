@@ -21,6 +21,7 @@ local onlyAvailableCrafters = false
 local currentSortBy = "LEVEL_DESC"
 local selectedQualityFilter = "ALL"
 local showingInfoPage = false
+local collapsedCategories = {}
 
 local SORT_OPTIONS = {
     { key = "NAME_ASC",     label = L["SORT_NAME_ASC"],     short = L["SORT_SHORT_NAME"] },
@@ -978,9 +979,13 @@ function YellowPages:RefreshRecipeList()
 
     local scrollChild = mainFrame.scrollChild
     scrollChild.rows = scrollChild.rows or {}
+    scrollChild.catHeaders = scrollChild.catHeaders or {}
 
     for _, row in ipairs(scrollChild.rows) do
         row:Hide()
+    end
+    for _, hdr in ipairs(scrollChild.catHeaders) do
+        hdr:Hide()
     end
 
     local recipes = self:GetFilteredRecipes(
@@ -997,10 +1002,96 @@ function YellowPages:RefreshRecipeList()
         mainFrame.statusText:SetText(string.format(L["STATUS_BAR_TEXT"], gName, #recipes))
     end
 
+    -- Nach Berufskategorien gliedern (wie im normalen WoW-Berufefenster)
+    local groupsMap = {}
+    local groups = {}
+    for _, item in ipairs(recipes) do
+        local cKey = item.categoryKey or "CAT_OTHER"
+        if not groupsMap[cKey] then
+            groupsMap[cKey] = {
+                key = cKey,
+                label = item.categoryLabel or L["CAT_OTHER"],
+                order = item.categoryOrder or 99,
+                items = {}
+            }
+            table.insert(groups, groupsMap[cKey])
+        end
+        table.insert(groupsMap[cKey].items, item)
+    end
+    table.sort(groups, function(a, b)
+        if a.order ~= b.order then return a.order < b.order end
+        return (a.label or "") < (b.label or "")
+    end)
+
+    local isSearching = (currentSearchQuery and currentSearchQuery:trim() ~= "")
     local yOffset = 0
-    for i, item in ipairs(recipes) do
-        local rData = item.recipe
-        local row = scrollChild.rows[i]
+    local rowIdx = 0
+    local hdrIdx = 0
+
+    for _, grp in ipairs(groups) do
+        hdrIdx = hdrIdx + 1
+        local hdr = scrollChild.catHeaders[hdrIdx]
+        if not hdr then
+            hdr = CreateFrame("Button", nil, scrollChild)
+            hdr:SetSize(332, 22)
+
+            local bg = hdr:CreateTexture(nil, "BACKGROUND")
+            bg:SetAllPoints()
+            bg:SetColorTexture(0.24, 0.17, 0.10, 0.90)
+            hdr.bg = bg
+
+            local hl = hdr:CreateTexture(nil, "HIGHLIGHT")
+            hl:SetAllPoints()
+            hl:SetColorTexture(1, 0.82, 0.45, 0.14)
+            hdr:SetHighlightTexture(hl)
+
+            local line = hdr:CreateTexture(nil, "ARTWORK")
+            line:SetPoint("BOTTOMLEFT", 0, 0)
+            line:SetPoint("BOTTOMRIGHT", 0, 0)
+            line:SetHeight(1)
+            line:SetColorTexture(0.55, 0.40, 0.22, 0.65)
+
+            local pmText = hdr:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+            pmText:SetPoint("LEFT", 8, 0)
+            pmText:SetTextColor(unpack(Theme.FPT.gold))
+            hdr.pmText = pmText
+
+            local titleTxt = hdr:CreateFontString(nil, "OVERLAY", "GameFontNormalSmall")
+            titleTxt:SetPoint("LEFT", pmText, "RIGHT", 6, 0)
+            titleTxt:SetTextColor(unpack(Theme.FPT.gold))
+            hdr.titleTxt = titleTxt
+
+            local countTxt = hdr:CreateFontString(nil, "OVERLAY", "GameFontDisableSmall")
+            countTxt:SetPoint("RIGHT", -8, 0)
+            countTxt:SetTextColor(unpack(Theme.FPT.muted))
+            hdr.countTxt = countTxt
+
+            hdr:SetScript("OnClick", function(self)
+                if self.collapseKey then
+                    collapsedCategories[self.collapseKey] = not collapsedCategories[self.collapseKey]
+                    YellowPages:RefreshRecipeList()
+                end
+            end)
+
+            scrollChild.catHeaders[hdrIdx] = hdr
+        end
+
+        local collapseKey = tostring(selectedProfession) .. "_" .. grp.key
+        local isCollapsed = (not isSearching) and (collapsedCategories[collapseKey] == true)
+        hdr:SetPoint("TOPLEFT", 2, yOffset)
+        hdr.collapseKey = collapseKey
+        hdr.pmText:SetText(isCollapsed and "[+]" or "[-]")
+        hdr.titleTxt:SetText(grp.label)
+        hdr.countTxt:SetText(string.format("(%d)", #grp.items))
+        hdr:Show()
+        yOffset = yOffset - 23
+
+        if not isCollapsed then
+            for gItemIdx, item in ipairs(grp.items) do
+                rowIdx = rowIdx + 1
+                local i = rowIdx
+                local rData = item.recipe
+                local row = scrollChild.rows[i]
         if not row then
             row = CreateFrame("Button", nil, scrollChild)
             row:SetSize(332, 34)
@@ -1159,6 +1250,8 @@ function YellowPages:RefreshRecipeList()
 
         row:Show()
         yOffset = yOffset - 35
+            end
+        end
     end
 
     scrollChild:SetHeight(math.max(10, math.abs(yOffset)))
